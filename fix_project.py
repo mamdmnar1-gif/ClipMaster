@@ -1,4 +1,5 @@
 import os
+import re
 
 def main():
     app_dir = 'app'
@@ -12,7 +13,7 @@ def main():
         with open(pubspec_path, 'r', encoding='utf-8') as f: c = f.read()
         c = c.replace('name: shahid_plus', 'name: clip_master')
         if 'intl:' not in c:
-            c = c.replace('dependencies:\n  flutter:\n    sdk: flutter', 'dependencies:\n  flutter:\n    sdk: flutter\n  intl: ^0.19.0')
+            c = c.replace('dependencies:\n  flutter:\n    sdk: flutter', 'dependencies:\n  flutter:\n    sdk: flutter\n  intl: ^0.19.0\n  flutter_foreground_task: ^9.1.0')
             with open(pubspec_path, 'w', encoding='utf-8') as f: f.write(c)
 
     # 2. تغيير اسم الحزمة
@@ -101,11 +102,157 @@ class ScheduledRecordingService {
 """
     with open(os.path.join(app_dir, 'lib/core/scheduled_recording_service.dart'), 'w', encoding='utf-8') as f: f.write(scheduled_service)
 
+    # 4ب. خدمة Foreground الحقيقية — إشعار دائم يُبقي التسجيل المجدوَل
+    #     يعمل حتى لو أُغلق التطبيق تماماً من قائمة التطبيقات الأخيرة.
+    foreground_service = """import 'dart:async';
+import 'dart:io';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:path_provider/path_provider.dart';
+import 'scheduled_recording_service.dart';
+import 'live_ts_recorder.dart';
+import 'recordings_service.dart';
+
+@pragma('vm:entry-point')
+void startRecordingCallback() {
+  FlutterForegroundTask.setTaskHandler(RecordingTaskHandler());
+}
+
+class RecordingTaskHandler extends TaskHandler {
+  final Map<String, LiveTsRecorder> _active = {};
+  final Map<String, int> _startedAtMs = {};
+
+  @override
+  Future<void> onStart(DateTime timestamp, TaskStarter starter) async {}
+
+  @override
+  Future<void> onRepeatEvent(DateTime timestamp) async {
+    try {
+      final schedules = await ScheduledRecordingService.instance.getAll();
+      final now = DateTime.now();
+
+      for (final s in schedules) {
+        final shouldRecord = now.isAfter(s.startTime) && now.isBefore(s.endTime);
+        final recording = _active.containsKey(s.id);
+
+        if (shouldRecord && !recording) {
+          if (s.streamUrl.isEmpty) continue;
+          final dir = await getApplicationDocumentsDirectory();
+          final safeName = s.channelName.replaceAll(RegExp(r'[^\\w\\u0600-\\u06FF]+'), '_');
+          final outputPath = '\${dir.path}/recordings/\${safeName}_\${now.millisecondsSinceEpoch}.ts';
+          final recorder = LiveTsRecorder(playlistUrl: s.streamUrl, outputPath: outputPath);
+          _active[s.id] = recorder;
+          _startedAtMs[s.id] = now.millisecondsSinceEpoch;
+          recorder.run().catchError((_) => _finish(s));
+        } else if (!shouldRecord && recording) {
+          await _finish(s);
+        } else if (now.isAfter(s.endTime) && !recording) {
+          await ScheduledRecordingService.instance.delete(s.id);
+        }
+      }
+
+      final activeCount = _active.length;
+      await FlutterForegroundTask.updateService(
+        notificationTitle: activeCount > 0 ? '🔴 جارٍ تسجيل \$activeCount قناة مجدولة' : 'جدولة التسجيل نشطة',
+        notificationText: activeCount > 0 ? 'لا تغلق التطبيق من قائمة التطبيقات حتى ينتهي' : 'بانتظار موعد التسجيل التالي',
+      );
+
+      final remaining = await ScheduledRecordingService.instance.getAll();
+      if (remaining.isEmpty && activeCount == 0) {
+        FlutterForegroundTask.stopService();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _finish(ScheduledRecording s) async {
+    final recorder = _active.remove(s.id);
+    final startedAt = _startedAtMs.remove(s.id);
+    if (recorder == null) return;
+    try {
+      recorder.stop();
+      await Future.delayed(const Duration(milliseconds: 500));
+      final file = File(recorder.outputPath);
+      final sizeBytes = await file.exists() ? await file.length() : 0;
+      if (sizeBytes >= 32 * 1024) {
+        await RecordingsService.instance.add(RecordingItem(
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          channelName: s.channelName,
+          filePath: recorder.outputPath,
+          createdAtMs: startedAt ?? DateTime.now().millisecondsSinceEpoch,
+          durationSeconds: startedAt == null ? 0 : ((DateTime.now().millisecondsSinceEpoch - startedAt) / 1000).round(),
+        ));
+      } else if (await file.exists()) {
+        try { await file.delete(); } catch (_) {}
+      }
+    } catch (_) {}
+    await ScheduledRecordingService.instance.delete(s.id);
+  }
+
+  @override
+  Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {
+    for (final r in _active.values) {
+      try { r.stop(); } catch (_) {}
+    }
+  }
+}
+
+class RecordingForegroundService {
+  RecordingForegroundService._();
+  static final RecordingForegroundService instance = RecordingForegroundService._();
+
+  void _init() {
+    FlutterForegroundTask.init(
+      androidNotificationOptions: AndroidNotificationOptions(
+        channelId: 'clipmaster_recording',
+        channelName: 'جدولة وتسجيل القنوات',
+        channelDescription: 'إشعار دائم أثناء تفعيل جدولة تسجيل القنوات',
+        onlyAlertOnce: true,
+      ),
+      iosNotificationOptions: const IOSNotificationOptions(),
+      foregroundTaskOptions: ForegroundTaskOptions(
+        eventAction: ForegroundTaskEventAction.repeat(15000),
+        autoRunOnBoot: true,
+        allowWakeLock: true,
+        allowWifiLock: true,
+      ),
+    );
+  }
+
+  Future<void> requestPermissions() async {
+    final notificationPermission = await FlutterForegroundTask.checkNotificationPermission();
+    if (notificationPermission != NotificationPermission.granted) {
+      await FlutterForegroundTask.requestNotificationPermission();
+    }
+    if (Platform.isAndroid && !await FlutterForegroundTask.isIgnoringBatteryOptimizations) {
+      await FlutterForegroundTask.requestIgnoreBatteryOptimization();
+    }
+  }
+
+  Future<void> ensureRunning() async {
+    _init();
+    await requestPermissions();
+    final isRunning = await FlutterForegroundTask.isRunningService;
+    if (!isRunning) {
+      await FlutterForegroundTask.startService(
+        notificationTitle: 'جدولة التسجيل نشطة',
+        notificationText: 'بانتظار موعد التسجيل التالي',
+        callback: startRecordingCallback,
+      );
+    }
+  }
+
+  Future<void> stop() async {
+    await FlutterForegroundTask.stopService();
+  }
+}
+"""
+    with open(os.path.join(app_dir, 'lib/core/recording_foreground_service.dart'), 'w', encoding='utf-8') as f: f.write(foreground_service)
+
     # 5. إنشاء شاشة الجدولة (SchedulerScreen)
     os.makedirs(os.path.join(app_dir, 'lib/features/scheduler'), exist_ok=True)
     scheduler_screen = """import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/scheduled_recording_service.dart';
+import '../../core/recording_foreground_service.dart';
 
 class SchedulerScreen extends StatefulWidget {
   const SchedulerScreen({super.key});
@@ -126,6 +273,9 @@ class _SchedulerScreenState extends State<SchedulerScreen> {
   Future<void> _load() async {
     final items = await ScheduledRecordingService.instance.getAll();
     if (mounted) setState(() { _schedules = items; _loading = false; });
+    if (items.isNotEmpty) {
+      RecordingForegroundService.instance.ensureRunning();
+    }
   }
 
   Future<void> _delete(String id) async {
@@ -138,35 +288,51 @@ class _SchedulerScreenState extends State<SchedulerScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
       appBar: AppBar(title: const Text('التسجيلات المجدولة'), backgroundColor: const Color(0xFF1E293B)),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _schedules.isEmpty
-              ? const Center(child: Text('لا توجد تسجيلات مجدولة بعد.\\nاذهب إلى القنوات واضغط على أيقونة الساعة لجدولة تسجيل.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)))
-              : ListView.builder(
-                  itemCount: _schedules.length,
-                  itemBuilder: (context, index) {
-                    final item = _schedules[index];
-                    final startFmt = DateFormat('yyyy/MM/dd hh:mm a').format(item.startTime);
-                    final endFmt = DateFormat('hh:mm a').format(item.endTime);
-                    return Card(
-                      color: const Color(0xFF1E293B),
-                      margin: const EdgeInsets.all(8),
-                      child: ListTile(
-                        leading: const Icon(Icons.schedule, color: Color(0xFF00E676)),
-                        title: Text(item.channelName, style: const TextStyle(color: Colors.white)),
-                        subtitle: Text('من $startFmt إلى $endFmt', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                        trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _delete(item.id)),
+      body: Column(
+        children: [
+          if (_schedules.isNotEmpty)
+            Container(
+              width: double.infinity,
+              color: Colors.blueGrey.shade900,
+              padding: const EdgeInsets.all(10),
+              child: const Text(
+                '🔔 إشعار دائم في الأعلى يُبقي التسجيل المجدوَل يعمل — لا تُطفئ هذا الإشعار ولا توقف التطبيق من إعدادات البطارية.',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _schedules.isEmpty
+                    ? const Center(child: Text('لا توجد تسجيلات مجدولة بعد.\\nاذهب إلى القنوات واضغط على أيقونة الساعة لجدولة تسجيل.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)))
+                    : ListView.builder(
+                        itemCount: _schedules.length,
+                        itemBuilder: (context, index) {
+                          final item = _schedules[index];
+                          final startFmt = DateFormat('yyyy/MM/dd hh:mm a').format(item.startTime);
+                          final endFmt = DateFormat('hh:mm a').format(item.endTime);
+                          return Card(
+                            color: const Color(0xFF1E293B),
+                            margin: const EdgeInsets.all(8),
+                            child: ListTile(
+                              leading: const Icon(Icons.schedule, color: Color(0xFF00E676)),
+                              title: Text(item.channelName, style: const TextStyle(color: Colors.white)),
+                              subtitle: Text('من \$startFmt إلى \$endFmt', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                              trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () => _delete(item.id)),
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
+          ),
+        ],
+      ),
     );
   }
 }
 """
     with open(os.path.join(app_dir, 'lib/features/scheduler/scheduler_screen.dart'), 'w', encoding='utf-8') as f: f.write(scheduler_screen)
 
-    # 6. تحديث Dashboard (تم إضافة إنشاء المجلد هنا!)
+    # 6. تحديث Dashboard
     os.makedirs(os.path.join(app_dir, 'lib/features/dashboard'), exist_ok=True)
     dashboard_code = """import 'package:flutter/material.dart';
 import '../channels/channels_screen.dart';
@@ -237,21 +403,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         return;
                       }
 
+                      String resolvedUrl = c.streamUrl;
+                      if (resolvedUrl.isEmpty) {
+                        try {
+                          final data = await ApiClient.instance.get('tw_key', params: {'stream_name': c.id});
+                          resolvedUrl = data['url'] ?? data['stream_url'] ?? '';
+                        } catch (_) {}
+                      }
+                      if (resolvedUrl.isEmpty) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر الحصول على رابط البث — لا يمكن جدولة هذه القناة الآن')));
+                        }
+                        return;
+                      }
+
                       await ScheduledRecordingService.instance.add(ScheduledRecording(
                         id: DateTime.now().millisecondsSinceEpoch.toString(),
                         channelId: c.id,
                         channelName: c.name,
-                        streamUrl: c.streamUrl,
+                        streamUrl: resolvedUrl,
                         startTime: startDt,
                         endTime: endDt,
                       ));
+                      await RecordingForegroundService.instance.ensureRunning();
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت إضافة التسجيل إلى المجدول!')));
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تمت الجدولة — سيظهر إشعار دائم ويبدأ التسجيل تلقائياً بالموعد')));
                       }
                     },
                   ),"""
             )
-            c = "import '../../core/scheduled_recording_service.dart';\n" + c
+            c = "import '../../core/scheduled_recording_service.dart';\nimport '../../core/recording_foreground_service.dart';\n" + c
 
         with open(channels_path, 'w', encoding='utf-8') as f: f.write(c)
 
@@ -263,6 +444,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
         c = c.replace('com.sudani.iptv', 'com.clipmaster.app')
         if 'REQUEST_INSTALL_PACKAGES' not in c:
              c = c.replace('</manifest>', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>')
+        if 'FOREGROUND_SERVICE' not in c:
+            c = c.replace(
+                '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+                '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n\n    <!-- إشعار دائم لخدمة جدولة وتسجيل القنوات -->\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />'
+            )
+            c = c.replace(
+                '<!-- google-services.json يُضاف هنا تلقائياً من gradle -->',
+                """<!-- google-services.json يُضاف هنا تلقائياً من gradle -->
+
+        <!-- خدمة Foreground لجدولة وتسجيل القنوات -->
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false" />"""
+            )
         with open(manifest_override_path, 'w', encoding='utf-8') as f: f.write(c)
 
     # 9. إصلاح Gradle
@@ -280,6 +476,30 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 c = c.replace('android {', 'android {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }')
                 c += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
             with open(path, 'w', encoding='utf-8') as f: f.write(c)
+
+    # 10. تهيئة main.dart لقناة اتصال خدمة Foreground
+    main_path = os.path.join(app_dir, 'lib/main.dart')
+    if os.path.exists(main_path):
+        with open(main_path, 'r', encoding='utf-8') as f: c = f.read()
+        if 'flutter_foreground_task' not in c:
+            c = c.replace(
+                "import 'core/notifications_service.dart';",
+                "import 'core/notifications_service.dart';\nimport 'package:flutter_foreground_task/flutter_foreground_task.dart';"
+            )
+            c = c.replace(
+                "  WidgetsFlutterBinding.ensureInitialized();\n",
+                "  WidgetsFlutterBinding.ensureInitialized();\n  FlutterForegroundTask.initCommunicationPort();\n"
+            )
+            with open(main_path, 'w', encoding='utf-8') as f: f.write(c)
+
+    # 11. رفع إصدار Kotlin ليتوافق مع compilerOptions في الحزم الحديثة
+    #     (screen_brightness_android / wakelock_plus اللي جرّتهم flutter_foreground_task)
+    settings_gradle_kts = os.path.join(app_dir, 'android/settings.gradle.kts')
+    if os.path.exists(settings_gradle_kts):
+        with open(settings_gradle_kts, 'r', encoding='utf-8') as f: c = f.read()
+        c2 = re.sub(r'(id\("org\.jetbrains\.kotlin\.android"\) version ")[^"]+(")', r'\g<1>2.1.0\g<2>', c)
+        if c2 != c:
+            with open(settings_gradle_kts, 'w', encoding='utf-8') as f: f.write(c2)
 
 if __name__ == '__main__':
     main()
