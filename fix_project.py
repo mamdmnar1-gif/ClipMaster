@@ -13,7 +13,7 @@ def main():
         c = c.replace('name: shahid_plus', 'name: clip_master')
         c = c.replace('description: شاهد+', 'description: ClipMaster — صانع المحتوى')
         if 'ffmpeg_kit_flutter_new' not in c:
-            c = c.replace('dependencies:\n  flutter:\n    sdk: flutter', 'dependencies:\n  flutter:\n    sdk: flutter\n  ffmpeg_kit_flutter_new: ^4.6.3\n  android_alarm_manager_plus: ^4.0.4')
+            c = c.replace('dependencies:\n  flutter:\n    sdk: flutter', 'dependencies:\n  flutter:\n    sdk: flutter\n  ffmpeg_kit_flutter_new: ^4.6.3')
             with open(pubspec_path, 'w', encoding='utf-8') as f: f.write(c)
 
     # 2. تحديث main.dart ليدخل على الشاشة الرئيسية للاستوديو
