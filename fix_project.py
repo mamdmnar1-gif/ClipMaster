@@ -11,8 +11,8 @@ def main():
     if os.path.exists(pubspec_path):
         with open(pubspec_path, 'r', encoding='utf-8') as f: c = f.read()
         c = c.replace('name: shahid_plus', 'name: clip_master')
-        if 'github_release_apk_updater' not in c:
-            c = c.replace('dependencies:\n  flutter:\n    sdk: flutter', 'dependencies:\n  flutter:\n    sdk: flutter\n  ffmpeg_kit_flutter_new: ^4.6.3\n  github_release_apk_updater: ^1.0.12\n  intl: ^0.19.0')
+        if 'intl:' not in c:
+            c = c.replace('dependencies:\n  flutter:\n    sdk: flutter', 'dependencies:\n  flutter:\n    sdk: flutter\n  intl: ^0.19.0')
             with open(pubspec_path, 'w', encoding='utf-8') as f: f.write(c)
 
     # 2. تغيير اسم الحزمة
