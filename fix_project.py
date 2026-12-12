@@ -166,7 +166,8 @@ class _SchedulerScreenState extends State<SchedulerScreen> {
 """
     with open(os.path.join(app_dir, 'lib/features/scheduler/scheduler_screen.dart'), 'w', encoding='utf-8') as f: f.write(scheduler_screen)
 
-    # 6. تحديث Dashboard ليدخل على شاشة الجدولة
+    # 6. تحديث Dashboard (تم إضافة إنشاء المجلد هنا!)
+    os.makedirs(os.path.join(app_dir, 'lib/features/dashboard'), exist_ok=True)
     dashboard_code = """import 'package:flutter/material.dart';
 import '../channels/channels_screen.dart';
 import '../scheduler/scheduler_screen.dart';
@@ -208,15 +209,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 """
     with open(os.path.join(app_dir, 'lib/features/dashboard/dashboard_screen.dart'), 'w', encoding='utf-8') as f: f.write(dashboard_code)
 
-    # 7. تحديث شاشة القنوات (تغيير الاسم + إضافة زر الساعة)
+    # 7. تحديث شاشة القنوات
     channels_path = os.path.join(app_dir, 'lib/features/channels/channels_screen.dart')
     if os.path.exists(channels_path):
         with open(channels_path, 'r', encoding='utf-8') as f: c = f.read()
-        
-        # تغيير الشريط العلوي
         c = c.replace("Text('شاهد+'", "Text('ClipMaster'")
-        
-        # إضافة زر الساعة بجانب زر المفضلة في بطاقة القناة
         if 'Icons.schedule' not in c:
             c = c.replace(
                 "IconButton(icon: Icon(isFav ? Icons.star : Icons.star_border), onPressed: () => _toggleFavorite(c)),",
@@ -229,7 +226,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       if (date == null) return;
                       final startTime = await showTimePicker(context: context, initialTime: TimeOfDay.now());
                       if (startTime == null) return;
-                      final endTime = await showTimePicker(context: context, initialTime: TimeOfDay(hour: startTime.hour + 1, minute: startTime.minute));
+                      final endTime = await showTimePicker(context: context, initialTime: TimeOfDay(hour: (startTime.hour + 1) % 24, minute: startTime.minute));
                       if (endTime == null) return;
 
                       final startDt = DateTime(date.year, date.month, date.day, startTime.hour, startTime.minute);
@@ -254,7 +251,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     },
                   ),"""
             )
-            # إضافة الاستيراد
             c = "import '../../core/scheduled_recording_service.dart';\n" + c
 
         with open(channels_path, 'w', encoding='utf-8') as f: f.write(c)
