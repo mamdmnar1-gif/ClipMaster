@@ -13,7 +13,10 @@ def main():
         with open(pubspec_path, 'r', encoding='utf-8') as f: c = f.read()
         c = c.replace('name: shahid_plus', 'name: clip_master')
         if 'intl:' not in c:
-            c = c.replace('dependencies:\n  flutter:\n    sdk: flutter', 'dependencies:\n  flutter:\n    sdk: flutter\n  intl: ^0.19.0\n  flutter_foreground_task: ^9.1.0')
+            c = c.replace(
+                'dependencies:\n  flutter:\n    sdk: flutter',
+                'dependencies:\n  flutter:\n    sdk: flutter\n  intl: ^0.19.0\n  flutter_foreground_task: ^9.1.0\n  package_info_plus: ^8.1.2\n  url_launcher: ^6.3.1'
+            )
             with open(pubspec_path, 'w', encoding='utf-8') as f: f.write(c)
 
     # 2. تغيير اسم الحزمة
@@ -102,8 +105,7 @@ class ScheduledRecordingService {
 """
     with open(os.path.join(app_dir, 'lib/core/scheduled_recording_service.dart'), 'w', encoding='utf-8') as f: f.write(scheduled_service)
 
-    # 4ب. خدمة Foreground الحقيقية — إشعار دائم يُبقي التسجيل المجدوَل
-    #     يعمل حتى لو أُغلق التطبيق تماماً من قائمة التطبيقات الأخيرة.
+    # 4ب. خدمة Foreground الحقيقية
     foreground_service = """import 'dart:async';
 import 'dart:io';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -247,6 +249,84 @@ class RecordingForegroundService {
 """
     with open(os.path.join(app_dir, 'lib/core/recording_foreground_service.dart'), 'w', encoding='utf-8') as f: f.write(foreground_service)
 
+    # 4ج. فاحص التحديثات — الخطوة 1: فحص + تنبيه (بدون تنزيل تلقائي بعد)
+    update_checker = """import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class UpdateInfo {
+  final String latestVersion;
+  final String releaseUrl;
+  UpdateInfo({required this.latestVersion, required this.releaseUrl});
+}
+
+class UpdateChecker {
+  UpdateChecker._();
+  static const _owner = 'mamdmnar1-gif';
+  static const _repo = 'ClipMaster';
+
+  static Future<UpdateInfo?> checkForUpdate() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final currentBuild = int.tryParse(info.buildNumber) ?? 0;
+
+      final res = await http.get(
+        Uri.parse('https://api.github.com/repos/\$_owner/\$_repo/releases/latest'),
+        headers: {'Accept': 'application/vnd.github+json'},
+      ).timeout(const Duration(seconds: 10));
+      if (res.statusCode != 200) return null;
+
+      final data = jsonDecode(res.body) as Map<String, dynamic>;
+      final tag = (data['tag_name'] ?? '').toString();
+      final remoteBuild = int.tryParse(tag.split('.').last) ?? 0;
+      if (remoteBuild <= currentBuild) return null;
+
+      return UpdateInfo(
+        latestVersion: tag,
+        releaseUrl: (data['html_url'] ?? 'https://github.com/\$_owner/\$_repo/releases').toString(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> maybeShowUpdateDialog(BuildContext context) async {
+    final update = await checkForUpdate();
+    if (update == null || !context.mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: const Text('🎉 يوجد تحديث جديد', style: TextStyle(color: Colors.white)),
+        content: Text(
+          'النسخة \${update.latestVersion} متوفرة الآن. اضغط "فتح صفحة التحديث" لتنزيلها وتثبيتها.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('لاحقاً'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(ctx).pop();
+              try {
+                await launchUrl(Uri.parse(update.releaseUrl), mode: LaunchMode.externalApplication);
+              } catch (_) {}
+            },
+            child: const Text('فتح صفحة التحديث'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+"""
+    with open(os.path.join(app_dir, 'lib/core/update_checker.dart'), 'w', encoding='utf-8') as f: f.write(update_checker)
+
     # 5. إنشاء شاشة الجدولة (SchedulerScreen)
     os.makedirs(os.path.join(app_dir, 'lib/features/scheduler'), exist_ok=True)
     scheduler_screen = """import 'package:flutter/material.dart';
@@ -380,6 +460,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if os.path.exists(channels_path):
         with open(channels_path, 'r', encoding='utf-8') as f: c = f.read()
         c = c.replace("Text('شاهد+'", "Text('ClipMaster'")
+
+        # إضافة فحص التحديث عند فتح شاشة القنوات
+        if 'UpdateChecker' not in c:
+            c = c.replace(
+                "    super.initState();\n    _fetchChannels();\n  }",
+                "    super.initState();\n    _fetchChannels();\n    WidgetsBinding.instance.addPostFrameCallback((_) {\n      if (mounted) UpdateChecker.maybeShowUpdateDialog(context);\n    });\n  }"
+            )
+            c = "import '../../core/update_checker.dart';\n" + c
+
         if 'Icons.schedule' not in c:
             c = c.replace(
                 "IconButton(icon: Icon(isFav ? Icons.star : Icons.star_border), onPressed: () => _toggleFavorite(c)),",
@@ -461,7 +550,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             )
         with open(manifest_override_path, 'w', encoding='utf-8') as f: f.write(c)
 
-    # 9. إصلاح Gradle
+    # 9. إصلاح Gradle (desugaring)
     kts_path = os.path.join(app_dir, 'android/app/build.gradle.kts')
     groovy_path = os.path.join(app_dir, 'android/app/build.gradle')
     path = kts_path if os.path.exists(kts_path) else groovy_path
@@ -475,6 +564,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
             else:
                 c = c.replace('android {', 'android {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }')
                 c += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
+            with open(path, 'w', encoding='utf-8') as f: f.write(c)
+
+    # 12. رفع minSdk و NDK ليتوافقا مع Firebase والحزم الحديثة
+    if os.path.exists(path):
+        with open(path, 'r', encoding='utf-8') as f: c = f.read()
+        changed = False
+        if is_kts:
+            if 'ndkVersion = flutter.ndkVersion' in c:
+                c = c.replace('ndkVersion = flutter.ndkVersion', 'ndkVersion = "27.0.12077973"')
+                changed = True
+            if 'minSdk = flutter.minSdkVersion' in c:
+                c = c.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
+                changed = True
+        else:
+            if 'ndkVersion flutter.ndkVersion' in c:
+                c = c.replace('ndkVersion flutter.ndkVersion', 'ndkVersion "27.0.12077973"')
+                changed = True
+            if 'minSdkVersion flutter.minSdkVersion' in c:
+                c = c.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 23')
+                changed = True
+        if changed:
             with open(path, 'w', encoding='utf-8') as f: f.write(c)
 
     # 10. تهيئة main.dart لقناة اتصال خدمة Foreground
@@ -492,8 +602,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             )
             with open(main_path, 'w', encoding='utf-8') as f: f.write(c)
 
-    # 11. رفع إصدار Kotlin ليتوافق مع compilerOptions في الحزم الحديثة
-    #     (screen_brightness_android / wakelock_plus اللي جرّتهم flutter_foreground_task)
+    # 11. رفع إصدار Kotlin
     settings_gradle_kts = os.path.join(app_dir, 'android/settings.gradle.kts')
     if os.path.exists(settings_gradle_kts):
         with open(settings_gradle_kts, 'r', encoding='utf-8') as f: c = f.read()
