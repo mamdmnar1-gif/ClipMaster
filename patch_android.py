@@ -61,6 +61,124 @@ def main():
         if c2 != c:
             with open(sheets_path, 'w', encoding='utf-8') as f: f.write(c2)
 
+    # 15. إصلاح فشل التصدير (رمز الخطأ 3003 وما شابه): إعادة محاولة بدون
+    # مسار الصوت المنفصل، وإن فشل أيضاً حفظ الأصل كـ TS بدل الفشل الكامل.
+    main_activity_path = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(main_activity_path):
+        with open(main_activity_path, 'r', encoding='utf-8') as f: c = f.read()
+        old_export = r'''    private fun exportVideo(source: File, mp4: File, name: String, start: Long, end: Long, watermark: Boolean, result: MethodChannel.Result) {
+        val listener = object : Transformer.Listener {
+            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                Thread {
+                    try {
+                        val uri = save(mp4, "$name.mp4", "video/mp4")
+                        runOnUiThread { share(uri, "video/mp4"); result.success(true) }
+                    } catch (e: Exception) {
+                        runOnUiThread { result.error("export", "فشل الحفظ: ${e.message}", null) }
+                    } finally {
+                        mp4.delete()
+                    }
+                }.start()
+            }
+
+            override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                mp4.delete()
+                result.error("export", "تعذّر تحويل التسجيل، رمز الخطأ ${exportException.errorCode}", null)
+            }
+        }
+        val transformer = Transformer.Builder(this).setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(listener).build()
+        val audio = File(source.path + ".audio")
+        fun clip(file: File) = MediaItem.Builder()
+            .setUri(Uri.fromFile(file))
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder().setStartPositionMs(start).setEndPositionMs(end).build())
+            .build()
+        val video = clip(source)
+        val hasAudio = audio.exists() && audio.length() > 0
+        val edited = EditedMediaItem.Builder(video).setRemoveAudio(hasAudio)
+        if (watermark) edited.setEffects(watermarkEffects())
+        if (hasAudio) {
+            transformer.start(
+                Composition.Builder(
+                    EditedMediaItemSequence(edited.build()),
+                    EditedMediaItemSequence(EditedMediaItem.Builder(clip(audio)).build())
+                ).build(),
+                mp4.path
+            )
+        } else {
+            transformer.start(edited.build(), mp4.path)
+        }
+    }
+'''
+        new_export = r'''    private fun exportVideo(source: File, mp4: File, name: String, start: Long, end: Long, watermark: Boolean, result: MethodChannel.Result) {
+        val audio = File(source.path + ".audio")
+        val hasAudio = audio.exists() && audio.length() > 8 * 1024
+
+        fun clip(file: File) = MediaItem.Builder()
+            .setUri(Uri.fromFile(file))
+            .setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder().setStartPositionMs(start).setEndPositionMs(end).build())
+            .build()
+
+        fun saveOriginalAsFallback(reason: String) {
+            Thread {
+                try {
+                    val uri = save(source, "$name.ts", "video/mp2t")
+                    runOnUiThread { share(uri, "video/mp2t"); result.success(false) }
+                } catch (e: Exception) {
+                    runOnUiThread { result.error("export", "$reason — وفشل حفظ الأصل أيضاً: ${e.message}", null) }
+                }
+            }.start()
+        }
+
+        fun runTransform(withAudio: Boolean) {
+            val listener = object : Transformer.Listener {
+                override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                    Thread {
+                        try {
+                            val uri = save(mp4, "$name.mp4", "video/mp4")
+                            runOnUiThread { share(uri, "video/mp4"); result.success(true) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("export", "فشل الحفظ: ${e.message}", null) }
+                        } finally {
+                            mp4.delete()
+                        }
+                    }.start()
+                }
+
+                override fun onError(composition: Composition, exportResult: ExportResult, exportException: ExportException) {
+                    mp4.delete()
+                    if (withAudio) {
+                        runTransform(false)
+                    } else {
+                        saveOriginalAsFallback("تعذّر تحويل التسجيل، رمز الخطأ ${exportException.errorCode}")
+                    }
+                }
+            }
+            val transformer = Transformer.Builder(this).setAudioMimeType(MimeTypes.AUDIO_AAC).addListener(listener).build()
+            val video = clip(source)
+            val edited = EditedMediaItem.Builder(video).setRemoveAudio(withAudio)
+            if (watermark) edited.setEffects(watermarkEffects())
+            if (withAudio) {
+                transformer.start(
+                    Composition.Builder(
+                        EditedMediaItemSequence(edited.build()),
+                        EditedMediaItemSequence(EditedMediaItem.Builder(clip(audio)).build())
+                    ).build(),
+                    mp4.path
+                )
+            } else {
+                transformer.start(edited.build(), mp4.path)
+            }
+        }
+
+        runTransform(hasAudio)
+    }
+'''
+        if old_export in c:
+            c = c.replace(old_export, new_export)
+            with open(main_activity_path, 'w', encoding='utf-8') as f: f.write(c)
+
 main()
 
 import shutil
