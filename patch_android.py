@@ -18,7 +18,7 @@ def main():
                 c += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
             with open(path, 'w', encoding='utf-8') as f: f.write(c)
 
-    # 12. رفع minSdk و NDK ليتوافقا مع Firebase والحزم الحديثة
+    # 12. رفع minSdk و NDK و compileSdk ليتوافقوا مع Firebase والحزم الحديثة (media_kit / screen_brightness)
     if os.path.exists(path):
         with open(path, 'r', encoding='utf-8') as f: c = f.read()
         changed = False
@@ -29,12 +29,18 @@ def main():
             if 'minSdk = flutter.minSdkVersion' in c:
                 c = c.replace('minSdk = flutter.minSdkVersion', 'minSdk = 23')
                 changed = True
+            if 'compileSdk = flutter.compileSdkVersion' in c:
+                c = c.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
+                changed = True
         else:
             if 'ndkVersion flutter.ndkVersion' in c:
                 c = c.replace('ndkVersion flutter.ndkVersion', 'ndkVersion "27.0.12077973"')
                 changed = True
             if 'minSdkVersion flutter.minSdkVersion' in c:
                 c = c.replace('minSdkVersion flutter.minSdkVersion', 'minSdkVersion 23')
+                changed = True
+            if 'compileSdkVersion flutter.compileSdkVersion' in c:
+                c = c.replace('compileSdkVersion flutter.compileSdkVersion', 'compileSdkVersion 36')
                 changed = True
         if changed:
             with open(path, 'w', encoding='utf-8') as f: f.write(c)
@@ -46,6 +52,14 @@ def main():
         c2 = re.sub(r'(id\("org\.jetbrains\.kotlin\.android"\) version ")[^"]+(")', r'\g<1>2.1.0\g<2>', c)
         if c2 != c:
             with open(settings_gradle_kts, 'w', encoding='utf-8') as f: f.write(c2)
+
+    # 14. إصلاح علامتي $ غير المحميتين في نص سعر الاشتراك (خطأ Dart syntax يمنع البناء)
+    sheets_path = os.path.join(app_dir, 'lib/features/pro/sheets.dart')
+    if os.path.exists(sheets_path):
+        with open(sheets_path, 'r', encoding='utf-8') as f: c = f.read()
+        c2 = c.replace('شهرياً 2$  •  سنوياً 15$', 'شهرياً 2\\$  •  سنوياً 15\\$')
+        if c2 != c:
+            with open(sheets_path, 'w', encoding='utf-8') as f: f.write(c2)
 
 main()
 
