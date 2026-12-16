@@ -373,6 +373,139 @@ def main():
         if _old in _c:
             _c = _c.replace(_old, "                IconButton(\n                  iconSize: 36,\n                  icon: const Icon(Icons.refresh, color: Colors.white),\n                  onPressed: onRetry,\n                ),\n                const SizedBox(width: 20),\n                IconButton(\n                  iconSize: 36,\n                  icon: Icon(Icons.flash_on, color: isRecording ? Colors.grey : Colors.amber),\n                  tooltip: 'لقطة سريعة 30 ثانية (Pro)',\n                  onPressed: isRecording ? null : onQuickHighlight,\n                ),\n              ],\n            ),")
             with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+    # 48. تحسين العلامة المائية: استيراد BackgroundColorSpan
+    main_activity_path4 = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(main_activity_path4):
+        with open(main_activity_path4, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import android.text.style.ForegroundColorSpan"
+        if _old in _c and "import android.text.style.BackgroundColorSpan" not in _c:
+            _c = _c.replace(_old, "import android.text.style.ForegroundColorSpan\nimport android.text.style.BackgroundColorSpan")
+            with open(main_activity_path4, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 49. دالة علامة مائية مخصّصة: خلفية داكنة + نص أكبر + موضع آمن داخل الصورة
+    main_activity_path5 = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(main_activity_path5):
+        with open(main_activity_path5, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """        fun textOverlay(label: String, ox: Float, oy: Float, bx: Float, by: Float, scale: Float): TextureOverlay {
+            val styled = SpannableString(label)
+            styled.setSpan(ForegroundColorSpan(Color.argb(220, 255, 255, 255)), 0, styled.length, 0)
+            val settings = OverlaySettings.Builder()
+                .setScale(scale, scale)
+                .setOverlayFrameAnchor(ox, oy)
+                .setBackgroundFrameAnchor(bx, by)
+                .build()
+            return TextOverlay.createStaticTextOverlay(styled, settings)
+        }"""
+        if _old in _c and "fun watermarkOverlay" not in _c:
+            _new = _old + """
+
+        fun watermarkOverlay(label: String): TextureOverlay {
+            val padded = "  $label  "
+            val styled = SpannableString(padded)
+            styled.setSpan(BackgroundColorSpan(Color.argb(140, 0, 0, 0)), 0, padded.length, 0)
+            styled.setSpan(ForegroundColorSpan(Color.WHITE), 0, padded.length, 0)
+            val settings = OverlaySettings.Builder()
+                .setScale(0.65f, 0.65f)
+                .setOverlayFrameAnchor(1f, 1f)
+                .setBackgroundFrameAnchor(0.85f, 0.8f)
+                .build()
+            return TextOverlay.createStaticTextOverlay(styled, settings)
+        }"""
+            _c = _c.replace(_old, _new)
+            with open(main_activity_path5, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 50. استخدام العلامة المائية الجديدة بدل القديمة في موضع العلامة الأساسية
+    main_activity_path6 = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(main_activity_path6):
+        with open(main_activity_path6, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "if (mark.isNotEmpty()) overlays.add(textOverlay(mark, 1f, 1f, 0.94f, 0.92f, 0.5f))"
+        if _old in _c:
+            _c = _c.replace(_old, "if (mark.isNotEmpty()) overlays.add(watermarkOverlay(mark))")
+            with open(main_activity_path6, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 51. تفعيل العلامة المائية تلقائياً في كل تصدير (حتى لمشتركي Pro ما لم يخصّصوا نصاً آخر)
+    _p = os.path.join(app_dir, 'lib/features/pro/sheets.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "  return {'mark': prefs.getString('wm_text') ?? '', 'vertical': vertical, 'stickers': stickers};"
+        if _old in _c:
+            _c = _c.replace(_old, "  return {'mark': prefs.getString('wm_text') ?? 'ClipMaster', 'vertical': vertical, 'stickers': stickers};")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 52. تصحيح موضع علامة "ClipMaster" في معاينة التسجيلات المحلية: داخل إطار الفيديو
+    #     نفسه (وليس نسبةً للشاشة كاملة، وهو سبب ظهورها باهتة في منطقة سوداء)،
+    #     مع تكبيرها وإضافة خلفية داكنة لوضوح الاسم.
+    _p = os.path.join(app_dir, 'lib/features/recordings/local_playback_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """      body: SafeArea(
+        child: Stack(
+          children: [
+            Center(child: Video(controller: _controller)),
+            const Positioned(
+              top: 12,
+              right: 16,
+              child: IgnorePointer(
+                child: Text('ClipMaster', style: TextStyle(color: Colors.white38, fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      ),"""
+        if _old in _c:
+            _new = """      body: SafeArea(
+        child: Stack(
+          children: [
+            Center(
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: Video(controller: _controller)),
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.55),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.videocam, color: Colors.white, size: 16),
+                            SizedBox(width: 4),
+                            Text('ClipMaster', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      ),"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
 main()
 
 import shutil
