@@ -506,6 +506,85 @@ def main():
             _c = _c.replace(_old, _new)
             with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
 
+    # 53. علامة "ClipMaster" بلونين: Clip أسود على أبيض، Master أبيض على أسود
+    main_activity_path7 = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(main_activity_path7):
+        with open(main_activity_path7, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """        fun watermarkOverlay(label: String): TextureOverlay {
+            val padded = "  $label  "
+            val styled = SpannableString(padded)
+            styled.setSpan(BackgroundColorSpan(Color.argb(140, 0, 0, 0)), 0, padded.length, 0)
+            styled.setSpan(ForegroundColorSpan(Color.WHITE), 0, padded.length, 0)
+            val settings = OverlaySettings.Builder()
+                .setScale(0.65f, 0.65f)
+                .setOverlayFrameAnchor(1f, 1f)
+                .setBackgroundFrameAnchor(0.85f, 0.8f)
+                .build()
+            return TextOverlay.createStaticTextOverlay(styled, settings)
+        }"""
+        if _old in _c:
+            _new = """        fun watermarkOverlay(label: String): TextureOverlay {
+            val padded = "  $label  "
+            val styled = SpannableString(padded)
+            if (label == "ClipMaster") {
+                val clipEnd = 6 // "  Clip"
+                styled.setSpan(BackgroundColorSpan(Color.WHITE), 0, clipEnd, 0)
+                styled.setSpan(ForegroundColorSpan(Color.BLACK), 0, clipEnd, 0)
+                styled.setSpan(BackgroundColorSpan(Color.BLACK), clipEnd, padded.length, 0)
+                styled.setSpan(ForegroundColorSpan(Color.WHITE), clipEnd, padded.length, 0)
+            } else {
+                styled.setSpan(BackgroundColorSpan(Color.argb(140, 0, 0, 0)), 0, padded.length, 0)
+                styled.setSpan(ForegroundColorSpan(Color.WHITE), 0, padded.length, 0)
+            }
+            val settings = OverlaySettings.Builder()
+                .setScale(0.65f, 0.65f)
+                .setOverlayFrameAnchor(1f, 1f)
+                .setBackgroundFrameAnchor(0.85f, 0.9f)
+                .build()
+            return TextOverlay.createStaticTextOverlay(styled, settings)
+        }"""
+            _c = _c.replace(_old, _new)
+            with open(main_activity_path7, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 54. نفس شكل العلامة بلونين داخل معاينة التسجيلات المحلية بالتطبيق
+    _p = os.path.join(app_dir, 'lib/features/recordings/local_playback_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.55),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(Icons.videocam, color: Colors.white, size: 16),
+                            SizedBox(width: 4),
+                            Text('ClipMaster', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                          ]),
+                        ),
+                      ),"""
+        if _old in _c:
+            _new = """                      child: IgnorePointer(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Container(
+                              color: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              child: const Text('Clip', style: TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold)),
+                            ),
+                            Container(
+                              color: Colors.black,
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              child: const Text('Master', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                            ),
+                          ]),
+                        ),
+                      ),"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
 main()
 
 import shutil
