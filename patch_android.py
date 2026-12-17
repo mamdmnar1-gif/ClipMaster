@@ -585,6 +585,736 @@ def main():
             _c = _c.replace(_old, _new)
             with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
 
+    # 55. فتح صفحة المشاركة النصية (نص عام بدون ملف) عبر نفس قناة التصدير
+    main_activity_path8 = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(main_activity_path8):
+        with open(main_activity_path8, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """                call.method == "hideBubble" -> {
+                    BubbleService.title = null
+                    stopService(Intent(this, BubbleService::class.java))
+                    result.success(null)
+                }
+                Build.VERSION.SDK_INT < 29 -> result.error("old", "\u0627\u0644\u062a\u0635\u062f\u064a\u0631 \u064a\u062d\u062a\u0627\u062c \u0623\u0646\u062f\u0631\u0648\u064a\u062f 10 \u0623\u0648 \u0623\u062d\u062f\u062b", null)"""
+        if _old in _c and 'call.method == "shareText"' not in _c:
+            _new = """                call.method == "hideBubble" -> {
+                    BubbleService.title = null
+                    stopService(Intent(this, BubbleService::class.java))
+                    result.success(null)
+                }
+                call.method == "shareText" -> {
+                    shareText(call.argument<String>("text") ?: "ClipMaster")
+                    result.success(null)
+                }
+                Build.VERSION.SDK_INT < 29 -> result.error("old", "\u0627\u0644\u062a\u0635\u062f\u064a\u0631 \u064a\u062d\u062a\u0627\u062c \u0623\u0646\u062f\u0631\u0648\u064a\u062f 10 \u0623\u0648 \u0623\u062d\u062f\u062b", null)"""
+            _c = _c.replace(_old, _new)
+            with open(main_activity_path8, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 56. دالة مشاركة نص عام (بدون ملف) عبر Intent.ACTION_SEND
+    main_activity_path9 = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(main_activity_path9):
+        with open(main_activity_path9, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """    private fun share(uri: Uri, mime: String) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(mime)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, "\u0645\u0634\u0627\u0631\u0643\u0629 \u0627\u0644\u0645\u0642\u0637\u0639"))
+    }"""
+        if _old in _c and "fun shareText" not in _c:
+            _new = _old + """
+
+    private fun shareText(text: String) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, "\u0645\u0634\u0627\u0631\u0643\u0629"))
+    }"""
+            _c = _c.replace(_old, _new)
+            with open(main_activity_path9, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 57. استيرادات شاشة الإعدادات: المشاركة ودعوة الأصدقاء
+    _p = os.path.join(app_dir, 'lib/features/settings/settings_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import '../recordings/recordings_screen.dart';"
+        if _old in _c and "invite_screen.dart" not in _c:
+            _c = _c.replace(_old, _old + "\nimport '../../core/share_service.dart';\nimport '../invite/invite_screen.dart';")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 58. قسم "أصدقاؤك" في الإعدادات: شارك التطبيق + ادعُ أصدقاءك
+    _p = os.path.join(app_dir, 'lib/features/settings/settings_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.video_library_outlined),
+            title: Text(t('recordings')),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const RecordingsScreen())),
+          ),
+
+          const SizedBox(height: 24),
+
+          // \u2500\u2500 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u062e\u0627\u062f\u0645 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"""
+        if _old in _c and "\u0623\u0635\u062f\u0642\u0627\u0624\u0643" not in _c:
+            _new = """          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.video_library_outlined),
+            title: Text(t('recordings')),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const RecordingsScreen())),
+          ),
+
+          const SizedBox(height: 24),
+
+          // \u2500\u2500 \u0623\u0635\u062f\u0642\u0627\u0624\u0643 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+          _SectionHeader(title: '\u0623\u0635\u062f\u0642\u0627\u0624\u0643'),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.ios_share),
+            title: const Text('\u0634\u0627\u0631\u0643 \u0627\u0644\u062a\u0637\u0628\u064a\u0642'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => ShareService.shareText(
+              '\u062c\u0631\u0651\u0628 \u062a\u0637\u0628\u064a\u0642 ClipMaster \u0644\u0645\u0634\u0627\u0647\u062f\u0629 \u0648\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u0642\u0646\u0648\u0627\u062a \u0627\u0644\u0645\u0628\u0627\u0634\u0631\u0629 \U0001f4fa\\n${ShareService.appLink()}',
+            ),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.card_giftcard),
+            title: const Text('\u0627\u062f\u0639\u064f \u0623\u0635\u062f\u0642\u0627\u0621\u0643 (\u0643\u0648\u062f \u062f\u0639\u0648\u0629)'),
+            trailing: const Icon(Icons.chevron_left),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const InviteScreen())),
+          ),
+
+          const SizedBox(height: 24),
+
+          // \u2500\u2500 \u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u062e\u0627\u062f\u0645 \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 59. ملف جديد: خدمة مشاركة نصية عامة عبر نفس قناة التصدير
+    _dir = os.path.join(app_dir, 'lib/core')
+    os.makedirs(_dir, exist_ok=True)
+    _p = os.path.join(_dir, 'share_service.dart')
+    with open(_p, 'w', encoding='utf-8') as f:
+        f.write("""import 'package:flutter/services.dart';
+
+/// ════════════════════════════════════════════════════════════
+///  ShareService — فتح صفحة المشاركة النظامية (نص فقط، بدون ملف)
+///  عبر نفس قناة التصدير الأصلية في MainActivity.kt.
+/// ════════════════════════════════════════════════════════════
+class ShareService {
+  static const _channel = MethodChannel('clipmaster/export');
+
+  static Future<void> shareText(String text) async {
+    try {
+      await _channel.invokeMethod('shareText', {'text': text});
+    } catch (_) {}
+  }
+
+  /// رابط تنزيل التطبيق (صفحة أحدث إصدار على GitHub).
+  static String appLink() =>
+      'https://github.com/mamdmnar1-gif/ClipMaster/releases/latest';
+}
+""")
+
+    # 60. ملف جديد: خدمة كود الدعوة (إحالة الأصدقاء)
+    _dir = os.path.join(app_dir, 'lib/core')
+    os.makedirs(_dir, exist_ok=True)
+    _p = os.path.join(_dir, 'referral_service.dart')
+    with open(_p, 'w', encoding='utf-8') as f:
+        f.write("""import 'package:cloud_firestore/cloud_firestore.dart';
+import 'auth_service.dart';
+
+/// ════════════════════════════════════════════════════════════
+///  ReferralService
+///  ─────────────────────────────────────────────────────────
+///  كود الدعوة يُشتق مباشرة من حساب المستخدم، دون أي طلب شبكة
+///  لعرضه. تسجيل "من استخدم كود من" يُحفظ بأفضل جهد في مجموعة
+///  Firestore جديدة باسم "referrals"؛ إن لم تسمح قواعد الحماية
+///  الحالية بهذه المجموعة بعد فسيُتجاهَل الخطأ بصمت دون أن يكسر
+///  شيئاً. تفعيل أيام Pro المجانية يبقى يدوياً عبر واتساب تماماً
+///  كأكواد الاشتراك الحالية — لا نمنح اشتراكاً مباشرة من كود
+///  يدخله العميل لأن ذلك يفتح الباب أمام تزوير أيام مجانية.
+/// ════════════════════════════════════════════════════════════
+class ReferralService {
+  ReferralService._();
+  static final ReferralService instance = ReferralService._();
+
+  /// يرجع null إن لم يكن المستخدم مسجَّلاً دخوله بعد.
+  String? myCode() {
+    final uid = AuthService.instance.currentUser?.uid;
+    if (uid == null || uid.length < 6) return null;
+    return 'R${uid.substring(0, 6).toUpperCase()}';
+  }
+
+  Future<void> recordRedeemed(String friendCode) async {
+    final uid = AuthService.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      await FirebaseFirestore.instance.collection('referrals').doc(uid).set({
+        'referrerCode': friendCode.trim().toUpperCase(),
+        'at': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // تجاهل بصمت إن لم تسمح قواعد الحماية بعد بهذه المجموعة
+    }
+  }
+}
+""")
+
+    # 61. ملف جديد: شاشة دعوة الأصدقاء (عرض كودك + استخدام كود صديق)
+    _dir = os.path.join(app_dir, 'lib/features/invite')
+    os.makedirs(_dir, exist_ok=True)
+    _p = os.path.join(_dir, 'invite_screen.dart')
+    with open(_p, 'w', encoding='utf-8') as f:
+        f.write("""import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../core/auth_service.dart';
+import '../../core/referral_service.dart';
+import '../../core/share_service.dart';
+import '../account/account_screen.dart';
+
+class InviteScreen extends StatefulWidget {
+  const InviteScreen({super.key});
+
+  @override
+  State<InviteScreen> createState() => _InviteScreenState();
+}
+
+class _InviteScreenState extends State<InviteScreen> {
+  final _codeCtrl = TextEditingController();
+  String? _message;
+
+  @override
+  void dispose() {
+    _codeCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loggedIn = AuthService.instance.isLoggedIn;
+    final myCode = ReferralService.instance.myCode();
+    return Scaffold(
+      appBar: AppBar(title: const Text('ادعُ أصدقاءك')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text(
+          'ادعُ صديقك لتجربة ClipMaster — إذا فعّل أحدكما الاشتراك بعد الدعوة، '
+          'راسلنا عبر واتساب وفعّلنا أيام Pro مجانية لكما.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        const SizedBox(height: 20),
+        if (!loggedIn)
+          FilledButton(
+            onPressed: () async {
+              await Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const AccountScreen()));
+              if (mounted) setState(() {});
+            },
+            child: const Text('سجّل الدخول لتحصل على كود دعوتك'),
+          )
+        else ...[
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(children: [
+              const Text('كود دعوتك', style: TextStyle(color: Colors.white54, fontSize: 12)),
+              const SizedBox(height: 6),
+              Text(myCode ?? '—',
+                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, letterSpacing: 2)),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            icon: const Icon(Icons.share),
+            label: const Text('شارك كود الدعوة'),
+            onPressed: () => ShareService.shareText(
+              'جرّب تطبيق ClipMaster لمشاهدة وتسجيل القنوات المباشرة 📺\\n'
+              'استخدم كود دعوتي عشان نكسب أيام Pro مجانية: $myCode\\n'
+              '${ShareService.appLink()}',
+            ),
+          ),
+        ],
+        const SizedBox(height: 28),
+        const Text('عندك كود من صديق؟', style: TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _codeCtrl,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(labelText: 'كود الدعوة', border: OutlineInputBorder()),
+        ),
+        const SizedBox(height: 10),
+        FilledButton(
+          onPressed: !loggedIn
+              ? null
+              : () async {
+                  final code = _codeCtrl.text.trim();
+                  if (code.isEmpty) return;
+                  await ReferralService.instance.recordRedeemed(code);
+                  if (!context.mounted) return;
+                  setState(() => _message = 'سجّلنا دعوتك! تواصل معنا عبر واتساب لتفعيل أيام Pro.');
+                  await launchUrl(
+                    Uri.https('wa.me', '/249110397627', {
+                      'text': 'مرحباً، استخدمت كود دعوة ($code) على ClipMaster وأريد '
+                          'تفعيل أيام Pro المجانية. بريدي: ${AuthService.instance.currentUser?.email}'
+                    }),
+                    mode: LaunchMode.externalApplication,
+                  );
+                },
+          child: const Text('تأكيد الكود والتواصل لتفعيل الأيام'),
+        ),
+        if (_message != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_message!, textAlign: TextAlign.center),
+          ),
+      ]),
+    );
+  }
+}
+""")
+
+    # 62. ChannelsScreen: دعم فتحها بفئة محدّدة مسبقاً (أفلام/مسلسلات/مباريات)
+    _p = os.path.join(app_dir, 'lib/features/channels/channels_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """class ChannelsScreen extends StatefulWidget {
+  const ChannelsScreen({super.key});"""
+        if _old in _c and "initialCategory" not in _c:
+            _c = _c.replace(_old, """class ChannelsScreen extends StatefulWidget {
+  final String? initialCategory;
+  const ChannelsScreen({super.key, this.initialCategory});""")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 63. تطبيق الفئة المبدئية عند الفتح
+    _p = os.path.join(app_dir, 'lib/features/channels/channels_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """  @override
+  void initState() {
+    super.initState();
+    _fetchChannels();
+  }"""
+        if _old in _c and "_selectedCat = widget.initialCategory" not in _c:
+            _c = _c.replace(_old, """  @override
+  void initState() {
+    super.initState();
+    _selectedCat = widget.initialCategory ?? 'الكل';
+    _fetchChannels();
+  }""")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 64. صف وصول سريع: أفلام / مسلسلات / مباريات، فوق "متابعة المشاهدة"
+    _p = os.path.join(app_dir, 'lib/features/channels/channels_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """                  onChanged: (v) {
+                    _query = v;
+                    _applyFilter();
+                  },
+                ),
+              ),
+
+              // ── متابعة المشاهدة ──────────────────────────────"""
+        if _old in _c and "_quickCategoryCard(context, '🎬'" not in _c:
+            _new = """                  onChanged: (v) {
+                    _query = v;
+                    _applyFilter();
+                  },
+                ),
+              ),
+
+              // ── أقسام سريعة: أفلام / مسلسلات / مباريات ──────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                child: Row(children: [
+                  Expanded(child: _quickCategoryCard(context, '🎬', 'أفلام', '${kGenrePrefix}أفلام')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _quickCategoryCard(context, '📺', 'مسلسلات', '${kGenrePrefix}دراما')),
+                  const SizedBox(width: 8),
+                  Expanded(child: _quickCategoryCard(context, '⚽', 'مباريات', '${kGenrePrefix}رياضة')),
+                ]),
+              ),
+
+              // ── متابعة المشاهدة ──────────────────────────────"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 65. دالة بناء بطاقة القسم السريع
+    _p = os.path.join(app_dir, 'lib/features/channels/channels_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "  void _applyFilter() {"
+        if _old in _c and "Widget _quickCategoryCard(BuildContext context" not in _c:
+            _new = """  Widget _quickCategoryCard(BuildContext context, String emoji, String label, String category) {
+    return GestureDetector(
+      onTap: () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => ChannelsScreen(initialCategory: category))),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.07),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(emoji, style: const TextStyle(fontSize: 20)),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(fontSize: 11, color: Colors.white)),
+        ]),
+      ),
+    );
+  }
+
+  void _applyFilter() {"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 66. استيراد خدمة المشاركة في شاشة المشغّل
+    _p = os.path.join(app_dir, 'lib/features/player/player_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import '../../core/subscription_service.dart';\nimport '../pro/sheets.dart';"
+        if _old in _c and "share_service.dart" not in _c:
+            _c = _c.replace(_old, _old + "\nimport '../../core/share_service.dart';")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 67. دالة مشاركة القناة الحالية مع صديق
+    _p = os.path.join(app_dir, 'lib/features/player/player_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('⚡ جارٍ حفظ لقطة من 30 ثانية تلقائياً')),
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _toggleControls() {"""
+        if _old in _c and "void _shareChannel()" not in _c:
+            _new = """      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('⚡ جارٍ حفظ لقطة من 30 ثانية تلقائياً')),
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _shareChannel() {
+    ShareService.shareText(
+      'شاهد معي الآن "${widget.channel.name}" مباشر 🔴 عبر تطبيق ClipMaster!\\n${ShareService.appLink()}',
+    );
+  }
+
+  void _toggleControls() {"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 68. استدعاء زر المشاركة من شريط التحكم العلوي
+    _p = os.path.join(app_dir, 'lib/features/player/player_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """              onToggleRecording: _toggleRecording,
+              onToggleOrientation: _toggleOrientation,
+              onQuickHighlight: _quickHighlight,
+            ),"""
+        if _old in _c and "onShareChannel: _shareChannel," not in _c:
+            _c = _c.replace(_old, """              onToggleRecording: _toggleRecording,
+              onToggleOrientation: _toggleOrientation,
+              onQuickHighlight: _quickHighlight,
+              onShareChannel: _shareChannel,
+            ),""")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 69. حقل/معامل زر المشاركة في _ControlsOverlay
+    _p = os.path.join(app_dir, 'lib/features/player/player_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """  final VoidCallback onToggleRecording;
+  final VoidCallback onToggleOrientation;
+  final VoidCallback onQuickHighlight;
+
+  const _ControlsOverlay({
+    required this.channel,
+    required this.player,
+    required this.isFavorite,
+    required this.isRecording,
+    required this.isLandscape,
+    required this.onBack,
+    required this.onRetry,
+    required this.onToggleFavorite,
+    required this.onToggleRecording,
+    required this.onToggleOrientation,
+    required this.onQuickHighlight,
+  });"""
+        if _old in _c and "final VoidCallback onShareChannel;" not in _c:
+            _c = _c.replace(_old, """  final VoidCallback onToggleRecording;
+  final VoidCallback onToggleOrientation;
+  final VoidCallback onQuickHighlight;
+  final VoidCallback onShareChannel;
+
+  const _ControlsOverlay({
+    required this.channel,
+    required this.player,
+    required this.isFavorite,
+    required this.isRecording,
+    required this.isLandscape,
+    required this.onBack,
+    required this.onRetry,
+    required this.onToggleFavorite,
+    required this.onToggleRecording,
+    required this.onToggleOrientation,
+    required this.onQuickHighlight,
+    required this.onShareChannel,
+  });""")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 70. زر المشاركة في صف الأزرار العلوي
+    _p = os.path.join(app_dir, 'lib/features/player/player_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """                  IconButton(
+                    icon: const Icon(Icons.screen_rotation, color: Colors.white),
+                    tooltip: isLandscape ? 'عمودي' : 'أفقي',
+                    onPressed: onToggleOrientation,
+                  ),
+                  // Live indicator"""
+        if _old in _c and "شاهد مع صديق" not in _c:
+            _c = _c.replace(_old, """                  IconButton(
+                    icon: const Icon(Icons.screen_rotation, color: Colors.white),
+                    tooltip: isLandscape ? 'عمودي' : 'أفقي',
+                    onPressed: onToggleOrientation,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.share, color: Colors.white),
+                    tooltip: 'شاهد مع صديق',
+                    onPressed: onShareChannel,
+                  ),
+                  // Live indicator""")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 71. استيرادات ملخص المباريات الصباحي
+    _p = os.path.join(app_dir, 'lib/core/auto_alerts_checker.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import 'scheduled_recording_service.dart';"
+        if _old in _c and "smart_assistant_service.dart" not in _c:
+            _c = _c.replace(_old, _old + "\nimport 'smart_assistant_service.dart';\nimport 'package:shared_preferences/shared_preferences.dart';")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 72. دالة ملخص المباريات الصباحي + استدعاؤها من الفحص الدوري
+    _p = os.path.join(app_dir, 'lib/core/auto_alerts_checker.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """Future<void> runAutoAlertsCheck() async {
+  await _checkSeriesReminders();
+  await _checkFollowedMatches();
+}"""
+        if _old in _c and "_checkMorningDigest" not in _c:
+            _new = """Future<void> runAutoAlertsCheck() async {
+  await _checkSeriesReminders();
+  await _checkFollowedMatches();
+  await _checkMorningDigest();
+}
+
+/// ملخص صباحي واحد يومياً (بين 7 و10 صباحاً) بكل مباريات اليوم
+/// لفرقك المتابَعة، بدل إشعار منفصل لكل مباراة.
+Future<void> _checkMorningDigest() async {
+  try {
+    final now = DateTime.now();
+    if (now.hour < 7 || now.hour > 10) return;
+    final prefs = await SharedPreferences.getInstance();
+    const key = 'morning_digest_shown_v1';
+    final todayKey = _todayKey(now);
+    if (prefs.getString(key) == todayKey) return;
+
+    final matches = await SmartAssistantService.instance.upcomingMatches();
+    final today = matches
+        .where((m) => m.time.year == now.year && m.time.month == now.month && m.time.day == now.day)
+        .toList();
+    if (today.isEmpty) {
+      await prefs.setString(key, todayKey);
+      return;
+    }
+    final names = today.take(3).map((m) => m.title).join('، ');
+    final body = today.length > 3 ? '$names و${today.length - 3} أخرى اليوم' : names;
+    await NotificationsService.instance.show(
+      id: 777001,
+      title: '☀️ مباريات فرقك اليوم (${today.length})',
+      body: body,
+    );
+    await prefs.setString(key, todayKey);
+  } catch (_) {}
+}"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 73. توسيع RecordingItem: معرّف القناة وشعارها لعرض احترافي في المكتبة
+    _p = os.path.join(app_dir, 'lib/core/recordings_service.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """class RecordingItem {
+  final String id;
+  final String channelName;
+  final String filePath;
+  final int createdAtMs;
+  final int durationSeconds;
+
+  RecordingItem({
+    required this.id,
+    required this.channelName,
+    required this.filePath,
+    required this.createdAtMs,
+    required this.durationSeconds,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'channelName': channelName,
+        'filePath': filePath,
+        'createdAtMs': createdAtMs,
+        'durationSeconds': durationSeconds,
+      };
+
+  factory RecordingItem.fromJson(Map<String, dynamic> j) => RecordingItem(
+        id: j['id'],
+        channelName: j['channelName'],
+        filePath: j['filePath'],
+        createdAtMs: j['createdAtMs'],
+        durationSeconds: j['durationSeconds'] ?? 0,
+      );
+}"""
+        if _old in _c and "String? logoUrl;" not in _c:
+            _new = """class RecordingItem {
+  final String id;
+  final String channelName;
+  final String? channelId;
+  final String? logoUrl;
+  final String filePath;
+  final int createdAtMs;
+  final int durationSeconds;
+
+  RecordingItem({
+    required this.id,
+    required this.channelName,
+    this.channelId,
+    this.logoUrl,
+    required this.filePath,
+    required this.createdAtMs,
+    required this.durationSeconds,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'channelName': channelName,
+        'channelId': channelId,
+        'logoUrl': logoUrl,
+        'filePath': filePath,
+        'createdAtMs': createdAtMs,
+        'durationSeconds': durationSeconds,
+      };
+
+  factory RecordingItem.fromJson(Map<String, dynamic> j) => RecordingItem(
+        id: j['id'],
+        channelName: j['channelName'],
+        channelId: j['channelId'] as String?,
+        logoUrl: j['logoUrl'] as String?,
+        filePath: j['filePath'],
+        createdAtMs: j['createdAtMs'],
+        durationSeconds: j['durationSeconds'] ?? 0,
+      );
+}"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 74. استيراد مستودع القنوات لحلّ شعار القناة عند إنهاء التسجيل
+    _p = os.path.join(app_dir, 'lib/core/background_recording_service.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import 'auto_alerts_checker.dart';"
+        if _old in _c and "channel_repository.dart" not in _c:
+            _c = _c.replace(_old, _old + "\nimport 'channel_repository.dart';")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 75. حفظ معرّف القناة وشعارها مع التسجيل عند نجاحه
+    _p = os.path.join(app_dir, 'lib/core/background_recording_service.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """            await RecordingsService.instance.add(RecordingItem(
+              id: DateTime.now().millisecondsSinceEpoch.toString(),
+              channelName: _channelName!,
+              filePath: _outputPath!,
+              createdAtMs: _startedAtMs ?? DateTime.now().millisecondsSinceEpoch,
+              durationSeconds: durationSeconds,
+            ));"""
+        if _old in _c and "channelId: _channelId," not in _c:
+            _new = """            String? logoUrl;
+            try {
+              final chans = await ChannelRepository.instance.getChannels();
+              for (final c in chans) {
+                if (c.id == _channelId) { logoUrl = c.logoUrl; break; }
+              }
+            } catch (_) {}
+            await RecordingsService.instance.add(RecordingItem(
+              id: DateTime.now().millisecondsSinceEpoch.toString(),
+              channelName: _channelName!,
+              channelId: _channelId,
+              logoUrl: logoUrl,
+              filePath: _outputPath!,
+              createdAtMs: _startedAtMs ?? DateTime.now().millisecondsSinceEpoch,
+              durationSeconds: durationSeconds,
+            ));"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 76. استيراد مكتبة الصور المخزَّنة في شاشة التسجيلات
+    _p = os.path.join(app_dir, 'lib/features/recordings/recordings_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import '../../core/recordings_service.dart';"
+        if _old in _c and "cached_network_image/cached_network_image.dart" not in _c:
+            _c = _c.replace(_old, _old + "\nimport 'package:cached_network_image/cached_network_image.dart';")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 77. عرض شعار القناة الفعلي بدل الأيقونة العامة في عناصر المكتبة
+    _p = os.path.join(app_dir, 'lib/features/recordings/recordings_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """                            Container(
+                              width: 48, height: 48,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.play_arrow_rounded, size: 28),
+                            ),"""
+        if _old in _c and "r.logoUrl != null" not in _c:
+            _new = """                            Container(
+                              width: 48, height: 48,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.08),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: (r.logoUrl != null && r.logoUrl!.isNotEmpty)
+                                  ? CachedNetworkImage(
+                                      imageUrl: r.logoUrl!,
+                                      fit: BoxFit.contain,
+                                      placeholder: (_, __) => const Icon(Icons.play_arrow_rounded, size: 28),
+                                      errorWidget: (_, __, ___) => const Icon(Icons.play_arrow_rounded, size: 28),
+                                    )
+                                  : const Icon(Icons.play_arrow_rounded, size: 28),
+                            ),"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
 main()
 
 import shutil
