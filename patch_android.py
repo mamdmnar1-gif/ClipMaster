@@ -1224,6 +1224,219 @@ Future<void> _checkMorningDigest() async {
             _c = _c.replace(_old, _new)
             with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
 
+    # 78. صلاحية استثناء التطبيق من توفير البطارية (ضرورية لفتح شاشة الإعدادات)
+    _p = os.path.join(app_dir, 'overrides/AndroidManifest.xml')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """    <!-- إيقاظ الشاشة أثناء مشاهدة القنوات -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />"""
+        if _old in _c and "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in _c:
+            _new = _old + """
+
+    <!-- فتح شاشة استثناء توفير البطارية (يحل مشكلة فشل التسجيل بالخلفية) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 79. استيرادات إضافية لفتح إعدادات توفير البطارية
+    _p = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import android.provider.Settings"
+        if _old in _c and "import android.os.PowerManager" not in _c:
+            _c = _c.replace(_old, _old + "\nimport android.os.PowerManager\nimport android.content.ComponentName", 1)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 80. ربط استدعاء Flutter بفتح إعدادات توفير البطارية
+    _p = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """                call.method == "shareText" -> {
+                    shareText(call.argument<String>("text") ?: "ClipMaster")
+                    result.success(null)
+                }
+                Build.VERSION.SDK_INT < 29 -> result.error("old", "التصدير يحتاج أندرويد 10 أو أحدث", null)"""
+        if _old in _c and 'call.method == "openBatterySettings"' not in _c:
+            _new = """                call.method == "shareText" -> {
+                    shareText(call.argument<String>("text") ?: "ClipMaster")
+                    result.success(null)
+                }
+                call.method == "openBatterySettings" -> {
+                    openBatteryOptimizationSettings()
+                    result.success(null)
+                }
+                Build.VERSION.SDK_INT < 29 -> result.error("old", "التصدير يحتاج أندرويد 10 أو أحدث", null)"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 81. دالة فتح إعدادات توفير البطارية (شاومي/MIUI أولاً، ثم أندرويد القياسي)
+    _p = os.path.join(app_dir, 'overrides/MainActivity.kt')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """    private fun shareText(text: String) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        startActivity(Intent.createChooser(send, "مشاركة"))
+    }"""
+        if _old in _c and "fun openBatteryOptimizationSettings" not in _c:
+            _new = _old + """
+
+    private fun openBatteryOptimizationSettings() {
+        try {
+            val miui = Intent().apply {
+                component = ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+            }
+            if (miui.resolveActivity(packageManager) != null) {
+                startActivity(miui)
+                return
+            }
+        } catch (_: Exception) {}
+
+        try {
+            if (Build.VERSION.SDK_INT >= 23) {
+                val pm = getSystemService(PowerManager::class.java)
+                if (pm != null && !pm.isIgnoringBatteryOptimizations(packageName)) {
+                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                        data = Uri.parse("package:$packageName")
+                    }
+                    if (intent.resolveActivity(packageManager) != null) {
+                        startActivity(intent)
+                        return
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.parse("package:$packageName")
+            })
+        } catch (_: Exception) {}
+    }"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 82. BubbleService: الإمساك بـ WakeLock جزئي طوال مدة التسجيل الفعلية
+    _p = os.path.join(app_dir, 'overrides/BubbleService.kt')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "import android.provider.Settings"
+        if _old in _c and "import android.os.PowerManager" not in _c:
+            _c = _c.replace(_old, _old + "\nimport android.os.PowerManager")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    _p = os.path.join(app_dir, 'overrides/BubbleService.kt')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = "    private var dot: View? = null"
+        if _old in _c and "wakeLock" not in _c:
+            _c = _c.replace(_old, _old + "\n    private var wakeLock: PowerManager.WakeLock? = null")
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    _p = os.path.join(app_dir, 'overrides/BubbleService.kt')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """        startForeground(7, notification())
+        if (intent?.action == "STOP") stopAndSave()"""
+        if _old in _c and "PARTIAL_WAKE_LOCK" not in _c:
+            _new = """        startForeground(7, notification())
+        if (wakeLock == null) {
+            try {
+                val pm = getSystemService(PowerManager::class.java)
+                wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ClipMaster:recording")
+                wakeLock?.acquire(6 * 60 * 60 * 1000L)
+            } catch (_: Exception) {}
+        }
+        if (intent?.action == "STOP") stopAndSave()"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    _p = os.path.join(app_dir, 'overrides/BubbleService.kt')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """    override fun onDestroy() {
+        dot?.let { getSystemService(WindowManager::class.java).removeView(it) }
+        dot = null
+        super.onDestroy()
+    }"""
+        if _old in _c and "wakeLock?.let" not in _c:
+            _new = """    override fun onDestroy() {
+        dot?.let { getSystemService(WindowManager::class.java).removeView(it) }
+        dot = null
+        try { wakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
+        wakeLock = null
+        super.onDestroy()
+    }"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
+    # 83. زر "إصلاح الآن" في شريط تنبيه فشل التسجيل: يفتح إعدادات البطارية
+    _p = os.path.join(app_dir, 'lib/features/recordings/recordings_screen.dart')
+    if os.path.exists(_p):
+        with open(_p, 'r', encoding='utf-8') as f: _c = f.read()
+        _old = """      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline, color: Colors.redAccent, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _lastFailure ?? '',
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12.5, height: 1.5),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+            onPressed: () => setState(() => _lastFailure = null),
+          ),
+        ],
+      ),
+    );
+  }"""
+        if _old in _c and "openBatterySettings" not in _c:
+            _new = """      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.error_outline, color: Colors.redAccent, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _lastFailure ?? '',
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 12.5, height: 1.5),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 18, color: Colors.redAccent),
+                onPressed: () => setState(() => _lastFailure = null),
+              ),
+            ],
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: () {
+                const MethodChannel('clipmaster/export')
+                    .invokeMethod('openBatterySettings')
+                    .catchError((_) {});
+              },
+              icon: const Icon(Icons.battery_charging_full, size: 16, color: Colors.redAccent),
+              label: const Text('إصلاح الآن (إعدادات البطارية)', style: TextStyle(color: Colors.redAccent, fontSize: 12.5)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }"""
+            _c = _c.replace(_old, _new)
+            with open(_p, 'w', encoding='utf-8') as f: f.write(_c)
+
 main()
 
 import shutil
