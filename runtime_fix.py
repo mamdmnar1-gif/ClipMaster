@@ -153,6 +153,7 @@ edit('lib/features/recordings/recordings_screen.dart',[
 ""","""import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import '../../core/background_recording_service.dart';
 """,'recording lifecycle imports'),
 ("""  String? _lastFailure;
 
