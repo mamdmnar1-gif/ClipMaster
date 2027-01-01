@@ -36,6 +36,8 @@ jobs:
           cd ..
           python3 patch_android.py
           python3 runtime_fix.py
+          python3 quality_audio_fix.py
+          python3 in_app_updater.py
           python3 ui_refresh.py
           python3 cinematic_branding.py
           cd app
@@ -51,6 +53,7 @@ jobs:
           cp overrides/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/res/xml
           cp overrides/network_security_config.xml android/app/src/main/res/xml/
+          cp overrides/file_paths.xml android/app/src/main/res/xml/
           for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
             mkdir -p "android/app/src/main/res/mipmap-$d"
             cp "overrides/mipmaps/$d/ic_launcher.png" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
