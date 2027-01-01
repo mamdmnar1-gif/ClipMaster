@@ -117,13 +117,39 @@ if src is not None:
             extra.append("""inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Color(0xFF122747),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Color(0xFF29466F))),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Color(0xFF29466F))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: Color(0xFF398BFF), width: 1.5)),
       )""")
         if "chipTheme:" not in block:
-            extra.append("chipTheme: const ChipThemeData(backgroundColor: Color(0xFF142B4D), selectedColor: Color(0xFF1557B8), side: BorderSide(color: Color(0xFF29466F)), labelStyle: TextStyle(color: Colors.white))")
+            extra.append("""chipTheme: ChipThemeData(
+        backgroundColor: Color(0xFF142B4D),
+        selectedColor: Color(0xFF1557B8),
+        side: BorderSide(color: Color(0xFF29466F), width: 0.7),
+        labelStyle: TextStyle(color: Colors.white, fontSize: 12),
+        padding: EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+        labelPadding: EdgeInsets.symmetric(horizontal: 3),
+        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      )""")
+        if "popupMenuTheme:" not in block:
+            extra.append("""popupMenuTheme: PopupMenuThemeData(
+        color: Color(0xE8172742),
+        surfaceTintColor: Colors.transparent,
+        elevation: 18,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: Color(0x554B83C5), width: 0.8),
+        ),
+        textStyle: TextStyle(color: Colors.white, fontSize: 14),
+      )""")
+        if "drawerTheme:" not in block:
+            extra.append("""drawerTheme: DrawerThemeData(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      )""")
         if extra:
             updated = updated[:start] + "\n      " + ",\n      ".join(extra) + "," + updated[start:]
     write_if_changed(p, src, updated, "shared input and category chip styling")
