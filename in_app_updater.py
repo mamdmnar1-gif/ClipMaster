@@ -381,7 +381,19 @@ h = h.replace(
     });"""
 )
 method_start = h.index("  Future<void> _checkUpdate() async {")
-method_end = h.index("  Widget _item(", method_start)
+method_end = h.find("  Widget _item(", method_start)
+if method_end < 0:
+    # Home-screen variants may use a differently named next widget builder.
+    candidates = [
+        h.find("\\n  Widget ", method_start + 1),
+        h.find("\\n  Future<", method_start + 1),
+        h.find("\\n  void ", method_start + 1),
+        h.find("\\n  @override", method_start + 1),
+    ]
+    candidates = [pos for pos in candidates if pos >= 0]
+    if not candidates:
+        raise SystemExit("Could not locate the end of _checkUpdate in home_screen.dart")
+    method_end = min(candidates) + 1
 h = h[:method_start] + """  Future<void> _checkUpdate() async {
     try {
       final update = await AppUpdateService.instance.checkForUpdate();
