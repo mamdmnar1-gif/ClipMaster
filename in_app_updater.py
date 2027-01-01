@@ -381,19 +381,66 @@ h = h.replace(
     });"""
 )
 method_start = h.index("  Future<void> _checkUpdate() async {")
-method_end = h.find("  Widget _item(", method_start)
-if method_end < 0:
-    # Home-screen variants may use a differently named next widget builder.
-    candidates = [
-        h.find("\\n  Widget ", method_start + 1),
-        h.find("\\n  Future<", method_start + 1),
-        h.find("\\n  void ", method_start + 1),
-        h.find("\\n  @override", method_start + 1),
-    ]
-    candidates = [pos for pos in candidates if pos >= 0]
-    if not candidates:
-        raise SystemExit("Could not locate the end of _checkUpdate in home_screen.dart")
-    method_end = min(candidates) + 1
+# Find the matching closing brace of this Dart method. Do not depend on the
+# next method's name or indentation, because home-screen variants differ.
+open_brace = h.index("{", method_start)
+depth = 0
+quote = None
+triple = False
+line_comment = False
+block_comment = False
+i = open_brace
+while i < len(h):
+    ch = h[i]
+    nxt = h[i + 1] if i + 1 < len(h) else ""
+    if line_comment:
+        if ch == "\\n":
+            line_comment = False
+        i += 1
+        continue
+    if block_comment:
+        if ch == "*" and nxt == "/":
+            block_comment = False
+            i += 2
+        else:
+            i += 1
+        continue
+    if quote is not None:
+        if ch == "\\\\":
+            i += 2
+            continue
+        if triple and h[i:i+3] == quote * 3:
+            quote = None
+            triple = False
+            i += 3
+            continue
+        if not triple and ch == quote:
+            quote = None
+        i += 1
+        continue
+    if ch == "/" and nxt == "/":
+        line_comment = True
+        i += 2
+        continue
+    if ch == "/" and nxt == "*":
+        block_comment = True
+        i += 2
+        continue
+    if ch in ("'", '"'):
+        quote = ch
+        triple = h[i:i+3] == ch * 3
+        i += 3 if triple else 1
+        continue
+    if ch == "{":
+        depth += 1
+    elif ch == "}":
+        depth -= 1
+        if depth == 0:
+            method_end = i + 1
+            break
+    i += 1
+else:
+    raise SystemExit("Could not match the closing brace of _checkUpdate in home_screen.dart")
 h = h[:method_start] + """  Future<void> _checkUpdate() async {
     try {
       final update = await AppUpdateService.instance.checkForUpdate();
