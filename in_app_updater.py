@@ -394,7 +394,7 @@ while i < len(h):
     ch = h[i]
     nxt = h[i + 1] if i + 1 < len(h) else ""
     if line_comment:
-        if ch == "\\n":
+        if ch == "\n":
             line_comment = False
         i += 1
         continue
@@ -406,7 +406,7 @@ while i < len(h):
             i += 1
         continue
     if quote is not None:
-        if ch == "\\\\":
+        if ch == "\\":
             i += 2
             continue
         if triple and h[i:i+3] == quote * 3:
