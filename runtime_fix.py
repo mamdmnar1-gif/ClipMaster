@@ -112,6 +112,8 @@ edit('lib/core/background_recording_service.dart',[
 ("""            await RecordingsService.instance.add(RecordingItem(
               id: DateTime.now().millisecondsSinceEpoch.toString(),
               channelName: _channelName!,
+              channelId: _channelId,
+              logoUrl: logoUrl,
               filePath: _outputPath!,
               createdAtMs: _startedAtMs ?? DateTime.now().millisecondsSinceEpoch,
               durationSeconds: durationSeconds,
