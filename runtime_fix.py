@@ -226,7 +226,7 @@ import 'package:http/http.dart' as http;
         final bandwidth = RegExp(r'BANDWIDTH=(\d+)', caseSensitive: false).firstMatch(lines[i]);
         final height = resolution == null ? null : int.tryParse(resolution.group(1)!);
         final kbps = bandwidth == null ? null : (int.tryParse(bandwidth.group(1)!) ?? 0) ~/ 1000;
-        final label = height != null ? '\${height}p' : (kbps != null && kbps > 0 ? '\${kbps}K' : 'جودة \${options.length}');
+        final label = height != null ? '${height}p' : (kbps != null && kbps > 0 ? '${kbps}K' : 'جودة ${options.length}');
         final relative = lines[i + 1];
         if (relative.isEmpty || relative.startsWith('#')) continue;
         final variantUrl = Uri.parse(url).resolve(relative).toString();
@@ -249,7 +249,7 @@ import 'package:http/http.dart' as http;
       await _player.open(Media(option.url));
       if (mounted) setState(() => _loading = false);
     } catch (e) {
-      if (mounted) setState(() { _loading = false; _error = 'تعذّر تشغيل جودة \${option.label}: $e'; });
+      if (mounted) setState(() { _loading = false; _error = 'تعذّر تشغيل جودة ${option.label}: $e'; });
     }
   }
 
