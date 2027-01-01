@@ -22,12 +22,16 @@ class _ClipMasterCinematicGateState extends State<ClipMasterCinematicGate>
     duration: const Duration(milliseconds: 1900),
   )..forward();
   bool _visible = true;
+  bool _mountedOverlay = true;
 
   @override
   void initState() {
     super.initState();
     Future<void>.delayed(const Duration(milliseconds: 2450), () {
       if (mounted) setState(() => _visible = false);
+    });
+    Future<void>.delayed(const Duration(milliseconds: 2900), () {
+      if (mounted) setState(() => _mountedOverlay = false);
     });
   }
 
@@ -43,7 +47,7 @@ class _ClipMasterCinematicGateState extends State<ClipMasterCinematicGate>
       fit: StackFit.expand,
       children: [
         widget.child,
-        if (_visible)
+        if (_mountedOverlay)
           Positioned.fill(
             child: IgnorePointer(
               child: AnimatedOpacity(
