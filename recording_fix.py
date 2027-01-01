@@ -54,15 +54,8 @@ replace_once(service, """    recorder.run().catchError((_) {
 """)
 
 replace_once(service, """      rec.stop();
-      // Wait for the recorder loop to flush and close its file before
-      // checking its size or registering it as a saved recording.
-      final run = _recordingRun;
-      if (run != null) {
-        try {
-          await run.timeout(const Duration(seconds: 12));
-        } catch (_) {}
-      }
-      _recordingRun = null;
+      // أعطِ الحلقة فرصة لإغلاق الملف بأمان
+      await Future.delayed(const Duration(milliseconds: 500));
 
       final durationSeconds = _startedAtMs == null
 """, """      rec.stop();
