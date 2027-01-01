@@ -35,7 +35,7 @@ jobs:
           cp -r /tmp/s/android android
           cd ..
           python3 patch_android.py
-          python3 recording_fix.py
+          python3 runtime_fix.py
           python3 ui_refresh.py
           cd app
 
