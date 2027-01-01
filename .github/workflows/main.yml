@@ -36,6 +36,7 @@ jobs:
           cd ..
           python3 patch_android.py
           python3 recording_fix.py
+          python3 ui_refresh.py
           cd app
 
           sed -i "s/version: .*/version: 1.0.${{ github.run_number }}+${{ github.run_number }}/" pubspec.yaml
