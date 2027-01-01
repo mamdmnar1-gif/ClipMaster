@@ -349,42 +349,11 @@ edit('lib/features/channels/channels_screen.dart',[
 
               // ── شريط البحث ───────────────────────────────────
 ""","""              _buildHeader(context, accent),
-              if (!_loading && _error == null && _query.isEmpty) _buildSpotlight(accent),
 
               // ── شريط البحث ───────────────────────────────────
 """,'insert home spotlight'),
 ("""  Widget _buildHeader(BuildContext context, Color accent) {
-""","""  Widget _buildSpotlight(Color accent) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 10, 14, 2),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF164A91), Color(0xFF0B1B38), Color(0xFF10172D)]),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: accent.withOpacity(0.42)),
-      ),
-      child: Row(children: [
-        Container(width: 46, height: 46,
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.10), borderRadius: BorderRadius.circular(14)),
-          child: const Icon(Icons.sports_soccer_rounded, color: Color(0xFF9AD8FF), size: 28)),
-        const SizedBox(width: 12),
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('مركز المشاهدة المباشرة', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800)),
-          SizedBox(height: 4),
-          Text('قنواتك المفضلة ومتابعة البث في مكان واحد', style: TextStyle(color: Colors.white70, fontSize: 11)),
-        ])),
-        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-          decoration: BoxDecoration(color: Colors.green.withOpacity(0.16), borderRadius: BorderRadius.circular(20)),
-          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.circle, color: Colors.greenAccent, size: 7), SizedBox(width: 5),
-            Text('LIVE', style: TextStyle(color: Colors.greenAccent, fontSize: 10, fontWeight: FontWeight.bold)),
-          ])),
-      ]),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, Color accent) {
+""","""  Widget _buildHeader(BuildContext context, Color accent) {
 """,'build home spotlight'),
 ])
 print('ClipMaster recording, quality and home UI patches applied.')
