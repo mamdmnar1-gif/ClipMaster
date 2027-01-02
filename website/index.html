@@ -34,9 +34,9 @@ h1 em{font-style:normal;color:var(--blue)}
 .channel-count strong{display:block;color:#145bd8;font-size:25px;line-height:1.15}.channel-count small{display:block;color:#748197;font-size:12px}
 .hero-visual{position:relative;min-height:450px;display:grid;place-items:center}
 .hero-visual:before{content:"";position:absolute;width:390px;height:390px;border-radius:50%;background:radial-gradient(circle,#d7eaff 0,#eaf4ff 48%,transparent 70%)}
-.hero-visual:after{content:"";position:absolute;inset:3% 0;background:url('./app-screens.webp') center/contain no-repeat;opacity:.10;filter:blur(2px);transform:rotate(-7deg);pointer-events:none}
+.hero-visual:after{content:"";position:absolute;inset:3% 0;background:radial-gradient(ellipse at 50% 50%,#c8e3ff88,transparent 64%);opacity:.8;pointer-events:none}
 .phone{position:relative;z-index:2;width:min(280px,72%);padding:9px;border-radius:31px;background:linear-gradient(145deg,#fdfefe,#d5dfeb);border:1px solid #d6e0eb;box-shadow:0 28px 70px #183c6b2b,0 4px 12px #183c6b18;transform:rotate(-3deg)}
-.phone-screen{width:100%;aspect-ratio:210/476;border-radius:23px;background-image:url('./app-screens.webp');background-size:200% 200%;background-position:0 0;background-repeat:no-repeat;overflow:hidden;border:1px solid #dce5f0}
+.phone-screen{width:100%;aspect-ratio:210/476;border-radius:23px;overflow:hidden;border:1px solid #dce5f0;background:#eaf1f9}.phone-screen img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .float-card{position:absolute;z-index:3;background:#ffffffed;backdrop-filter:blur(10px);border:1px solid #dce7f5;border-radius:15px;padding:10px 14px;box-shadow:0 14px 35px #123d7418;font-weight:800;color:#23476f;font-size:13px}
 .float-card.one{top:15%;right:0}.float-card.two{bottom:14%;left:0}.float-card b{color:#1466df}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;padding:4px 0 42px}
@@ -55,8 +55,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .gallery{background:linear-gradient(180deg,#f3f7fcaa,#eef4fbcc);border-top:1px solid #e4ebf3;border-bottom:1px solid #e4ebf3}
 .gallery-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:17px;align-items:start}
 .shot{padding:10px;background:#fff;border:1px solid #dfe7f1;border-radius:21px;box-shadow:0 15px 34px #123c7011}
-.shot-image{width:100%;aspect-ratio:210/476;border-radius:14px;background-image:url('./app-screens.webp');background-size:200% 200%;background-repeat:no-repeat;background-color:#eef3f9;overflow:hidden}
-.shot:nth-child(1) .shot-image{background-position:0 0}.shot:nth-child(2) .shot-image{background-position:100% 0}.shot:nth-child(3) .shot-image{background-position:0 100%}.shot:nth-child(4) .shot-image{background-position:100% 100%}
+.shot-image{width:100%;aspect-ratio:210/476;border-radius:14px;background:#eaf1f9;overflow:hidden}.shot-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
 .shot h3{font-size:14px;margin:10px 4px 1px;color:#1a2b44}.shot p{font-size:12px;color:#7b8798;margin:0 4px 5px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.step{padding:19px;border:1px solid #e4ebf4;border-radius:17px;background:#fff}.step small{font-size:12px;color:#1767dd;font-weight:900}.step h3{font-size:16px;margin:6px 0}.step p{font-size:13px;color:#748196;margin:0}
 .download{padding:45px 0 70px}
@@ -101,7 +100,7 @@ h1 em{font-style:normal;color:var(--blue)}
  </div>
  <div class="hero-visual">
   <div class="float-card one">⚽ <b>قنوات وأندية</b> من عالم كرة القدم</div>
-  <div class="phone"><div class="phone-screen"></div></div>
+  <div class="phone"><div class="phone-screen"><img src="./screen-home.webp" alt="لقطة فعلية للشاشة الرئيسية لتطبيق ClipMaster" loading="eager"></div></div>
   <div class="float-card two">▶ <b>مشاهدة مباشرة</b> · جودة حسب المصدر</div>
  </div>
 </section>
@@ -126,10 +125,10 @@ h1 em{font-style:normal;color:var(--blue)}
  <div class="wrap">
   <div class="section-head"><span class="eyebrow">من داخل التطبيق</span><h2>اكتشف واجهات ClipMaster</h2><p>واجهة مصممة لتجمع القنوات والتسجيلات والخيارات الأساسية في مكان واحد.</p></div>
   <div class="gallery-grid">
-   <article class="shot"><div class="shot-image"></div><h3>الرئيسية والقنوات</h3><p>التصنيفات والبحث وبطاقات القنوات.</p></article>
-   <article class="shot"><div class="shot-image"></div><h3>خيارات جودة المشاهدة</h3><p>عرض الجودات المتاحة للقناة.</p></article>
-   <article class="shot"><div class="shot-image"></div><h3>المكتبة</h3><p>قسم التسجيلات المحفوظة.</p></article>
-   <article class="shot"><div class="shot-image"></div><h3>القائمة الجانبية</h3><p>روابط سريعة إلى أقسام التطبيق.</p></article>
+   <article class="shot"><div class="shot-image"><img src="./screen-home.webp" alt="الشاشة الرئيسية وبطاقات القنوات" loading="lazy"></div><h3>الرئيسية والقنوات</h3><p>التصنيفات والبحث وبطاقات القنوات.</p></article>
+   <article class="shot"><div class="shot-image"><img src="./screen-player-quality.webp" alt="مشغل القنوات وقائمة اختيار الجودة" loading="lazy"></div><h3>مشغل القنوات والجودة</h3><p>مشاهدة القناة وخيارات الجودة الظاهرة بالمشغل.</p></article>
+   <article class="shot"><div class="shot-image"><img src="./screen-browse.webp" alt="واجهة ClipMaster مع بطاقة متابعة المشاهدة وتصنيفات القنوات" loading="lazy"></div><h3>متابعة المشاهدة</h3><p>القنوات والتصنيفات والعودة إلى آخر مشاهدة.</p></article>
+   <article class="shot"><div class="shot-image"><img src="./screen-menu.webp" alt="القائمة الجانبية في تطبيق ClipMaster" loading="lazy"></div><h3>القائمة والأقسام</h3><p>اختصارات إلى المكتبة والحساب والإعدادات.</p></article>
   </div>
  </div>
 </section>
