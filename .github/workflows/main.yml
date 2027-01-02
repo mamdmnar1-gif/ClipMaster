@@ -1,5 +1,9 @@
 name: Build ClipMaster
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/modern-home-ui
 jobs:
   build:
     permissions:
